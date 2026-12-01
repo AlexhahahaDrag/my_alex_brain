@@ -371,3 +371,16 @@ emainingDays 与建议日均消费额度（suggestedDaily = remainingAmount / re
    - 超支责任归因：超支状态下第一名开销分类自动标红，底部提示 ⚠️ 提示:「xxx」单项支出占实际开销 xx%，为导致超支的主要因素；
    - 点击任一分类直接触发穿透回调，带入该分类跳转至账单流水明细。
 4. **恪守 preflight: false 红线**：全量补齐 order-0 前缀与显式按钮无边框，全面清除老旧硬编码色值。
+
+
+---
+
+## 6. 近期性能与交互调优演进 (2026-11-23 ~ 2026-11-25)
+
+1. **移动端预算 AI 推荐懒加载 (`BudgetAiAssistantCard.vue`)**：
+   - 移除 `onMounted` 自动发起 AI 推荐的逻辑，改为在用户首次展开 AI 助手卡片（`toggleAiExpanded`）且无数据时按需触发请求，显著减少无效大模型调用。
+2. **自定义分类胶囊与常用分类持久化 (`useCategoryFrequency.ts`)**：
+   - 优化移动端记账明细页自定义分类胶囊交互，并支持最近常用分类频次持久化存储与智能置顶排序。
+3. **跨端现代 ECMAScript 语法与后端异常/注入规范对齐**：
+   - PC 端与移动端账单分析及明细分组逻辑统一升级为 `Object.groupBy()`、`.toSorted()` 与 `.findLast()`；
+   - 后端 `FinanceBudgetInfoServiceImpl`、`FinanceInfoServiceImp` 等全面收敛至 `FinanceException` / `UserException` 统一异常体系及 `@RequiredArgsConstructor` 构造器注入。

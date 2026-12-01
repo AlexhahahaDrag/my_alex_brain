@@ -685,3 +685,15 @@ tags: [techspec, system, frontend]
     1. **可动产**（Indigo 柔和底）：`银行卡 (yhk)`、`微信 (wx)`、`花呗 (hb)`、`白条 (bt)`；
     2. **不动产**（Emerald 柔和底）：`现金 (xj)`、`支付宝 (zfb)`、`京东 (jd)`；
     3. **生活缴费**（Amber 柔和底）：`水费 (sf)`、`燃气费 (rqf)`、`电费w/m (df*)`、`话费w/m/b/mj (hf*)`。
+
+
+---
+
+## 13. 现代 ECMAScript 语法与标准滚动条规约 (2026-11-25)
+
+- **无副作用现代数组方法 (ES2023+)**：
+  - 在计算属性与数据转换逻辑中，禁止使用 `[...arr].sort(...)`、`[...matched].reverse().find(...)` 等先浅拷贝再原地修改的冗余写法；
+  - 统一采用原生非破坏性方法 `arr.toSorted(...)` 与 `arr.findLast(...)`，兼顾不可变性（Zero-Mutation）与代码简洁度。
+- **标准滚动条隐藏与渐进降级**：
+  - 隐藏容器滚动条时，禁止手写整套冗长的 `::-webkit-scrollbar` 伪元素样式；
+  - 优先声明标准 CSS 属性 `scrollbar-width: none;`，仅针对不支持该标准属性的旧版内核通过 `@supports not (scrollbar-width: none)` 降级补充 `.target::-webkit-scrollbar { display: none; }`。
