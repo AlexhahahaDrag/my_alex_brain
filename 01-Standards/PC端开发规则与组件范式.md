@@ -41,8 +41,10 @@ tags: [techspec, system, frontend]
 >    - 路由注册状态标志位（`hasMenu` / `getRouteStatus`）**必须严格维持在前端内存生命周期中，严禁持久化到 localStorage**。同时路由全局守卫**必须采用物理双保险**：`if (!userStore.getRouteStatus || routes.length <= BASE_ROUTE_COUNT)`，确保页面刷新（F5）导致 Vue Router 内存路由树重置后，即使本地存储有残留标记，也能必定触发重新挂载，彻底根治刷新后仅剩首页的顽疾；
 >    - 全局路由表 `routes` 声明为 Vue `reactive([...])` 响应式数组时，所有挂载的 Vue 组件对象（`Layout`, `ParentLayout` 以及视图组件模块）**必须统一使用 `markRaw()` 包装**，严禁让 Vue 深度代理组件实例本身，消除运行时性能开销与控制台警告；
 >    - 后端接口 `GET /user/menus` 已在服务端完成严格的 RBAC 菜单可见性过滤，前端 `addRouter()` 对无 `permissionCode` 或非超管用户返回的有效菜单节点**必须默认放行注册**，严禁在前端再次以空权限码将合法菜单丢弃。
-> 5. **Token 过期与僵尸态自动清理 (Token Reset SOP)**：
->    - 当接口响应 401/403 或冷启动因 Token 过期导致路由获取失败时，**必须统一调用 `userStore.resetAuth()`** 彻底销毁本地存储与内存中的 Token、用户上下文及路由状态，并安全跳转至登录页（携带原 `redirect` 地址），防止用户关闭浏览器后隔天冷启动引发无限死循环重定向。
+> 5. **双 Token 无感刷新队列与僵尸态清理 (401/403 语义分离 SOP)**：
+>    - `request.ts` 严格区分 **`401`（Token 失效/未登录）** 与 **`403`（权限不足）**：遇到 `403` 时不再强行清退登录态，仅抛出权限提示错误；
+>    - 遇到 `401`（HTTP 状态码或解密后业务 `code === '401'`）且非白名单接口（`/user/login`、`/user/captcha`、`/user/register`、`/user/refreshToken`）时，通过 `tryRefreshAndRetry` 并发队列锁（`isRefreshing` + `pendingQueue`）仅发起一次 `/api/am-user/api/v1/user/refreshToken` 请求，成功后回写 `userStore.setToken()` 与 `setRefreshToken()` 并自动重放所有挂起请求；
+>    - 当白名单接口报错、缺失 `refreshToken`、重试一次仍返回 `401` 或刷新异常时，**必须统一调用 `userStore.resetAuth()`** 彻底销毁 `token`、`refreshToken`、用户上下文及路由状态并跳转登录页；登出时 `logoutApi(refreshToken)` 需携带 `refreshToken` 同步清理后端刷新会话。
 > 6. **详情查看与编辑抽屉/弹窗数据防穿透与骨架屏规范 (Drawer Loading SOP)**：
 >    - 所有支持详情查看（`readonly`）或数据编辑（`edit`）的抽屉（`BaseRbacDrawer` / `a-drawer`）与模态框（`a-modal`），**必须引入 `detailLoading` 响应式变量进行全生命周期闭环管控**；
 >    - **数据未返回前严禁展示空表单与底部按钮**：前置设置 `detailLoading.value = true` 并清空 `formState.value = {}`；主体必须接入 `v-if="detailLoading"` 骨架屏（`a-skeleton`）平滑过渡；底部操作栏必须由加载态受控隐藏（如 `:show-footer="!isReadonly && !detailLoading"` 或 `<template v-if="!detailLoading" #footer>`），数据就绪前彻底隐藏「保存/确定」等按钮，防止未就绪时暴露按钮引发误操作或空数据提交；
